@@ -216,7 +216,7 @@ export class MapOverlay {
     const totalArtworks = this.worldManager.allArtworks?.length || 0;
     const curatedCount = this.worldManager.artworksById
       ? Array.from(this.worldManager.artworksById.keys()).filter((id) => id.startsWith("mp-")).length
-      : 69;
+      : 87;
     this.statsEl.textContent =
       `Curated masterpieces: ${curatedCount} (${totalArtworks} hung)\n` +
       `Cylinder: ${NUM_SECTORS} World Sectors × ${NUM_RINGS} Era Rings\n` +
@@ -369,8 +369,8 @@ export class MapOverlay {
           const segs = buildWrappedSegments(u1, y1, u2, y2);
 
           ctx.strokeStyle =
-            c.dir === "in" ? "rgba(196, 150, 58, 0.30)" : "rgba(56, 146, 140, 0.28)";
-          ctx.lineWidth = 1.05;
+            c.dir === "in" ? "rgba(196, 150, 58, 0.15)" : "rgba(56, 146, 140, 0.14)";
+          ctx.lineWidth = 0.8;
           for (const seg of segs) {
             const sx1 = mapX + seg.u1 * mapW;
             const sx2 = mapX + seg.u2 * mapW;

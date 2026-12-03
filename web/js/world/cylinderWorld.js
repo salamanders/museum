@@ -314,14 +314,15 @@ function planBayLayout(sectorIdx, ringIdx, curatedCount) {
   const bayZ = RING_Z[ringIdx];
 
   if (curatedCount >= 5) {
-    // Busy bay (e.g. Britain & France Ring 3 [10 works] or Italy & Spain Ring 0 [5 works]):
+    // Busy bay (e.g. Britain & France Ring 6 [12 works] or Italy & Spain Ring 3 [7 works]):
     // 3 monoliths leaving a generous 3.2m sunlit central vista corridor down the middle
     const offsetAngle = 4.05 / CYLINDER_RADIUS;
+    const mono0Width = curatedCount >= 11 ? 6.8 : 6.2;
     const monoliths = [
       {
         theta: sectorTheta,
         z: bayZ + 5.3,
-        widthM: 6.2,
+        widthM: mono0Width,
         depthM: MONOLITH_DEPTH,
         heightM: MONOLITH_HEIGHT,
       },
@@ -343,7 +344,7 @@ function planBayLayout(sectorIdx, ringIdx, curatedCount) {
 
     const slots = [];
     if (curatedCount <= 6) {
-      // 6 generous solo faces (e.g. 5 monumental Renaissance works + 1 companion)
+      // 6 generous solo faces (e.g. 5 monumental works + 1 companion)
       slots.push(
         { monoIdx: 0, faceSign: -1, offsetX: 0, maxWidthM: 5.9, isHero: true },
         { monoIdx: 1, faceSign: 1, offsetX: 0, maxWidthM: 4.7, isHero: true },
@@ -352,12 +353,30 @@ function planBayLayout(sectorIdx, ringIdx, curatedCount) {
         { monoIdx: 1, faceSign: -1, offsetX: 0, maxWidthM: 4.7, isHero: true },
         { monoIdx: 2, faceSign: -1, offsetX: 0, maxWidthM: 4.7, isHero: false }
       );
-    } else {
-      // Up to 10 works (Britain & France Ring 3):
+    } else if (curatedCount <= 10) {
+      // Up to 10 works (e.g. Italy & Spain Ring 3 [7 works]):
       // 2 monumental solo faces on Monolith 0 + 8 paired gallery slots across Monoliths 1 & 2
       slots.push(
         { monoIdx: 0, faceSign: -1, offsetX: 0, maxWidthM: 5.9, isHero: true },
         { monoIdx: 0, faceSign: 1, offsetX: 0, maxWidthM: 5.9, isHero: true },
+        { monoIdx: 1, faceSign: 1, offsetX: -1.24, maxWidthM: 2.35, isHero: true },
+        { monoIdx: 2, faceSign: 1, offsetX: -1.24, maxWidthM: 2.35, isHero: true },
+        { monoIdx: 1, faceSign: 1, offsetX: 1.24, maxWidthM: 2.35, isHero: false },
+        { monoIdx: 2, faceSign: 1, offsetX: 1.24, maxWidthM: 2.35, isHero: false },
+        { monoIdx: 1, faceSign: -1, offsetX: -1.24, maxWidthM: 2.35, isHero: false },
+        { monoIdx: 2, faceSign: -1, offsetX: -1.24, maxWidthM: 2.35, isHero: false },
+        { monoIdx: 1, faceSign: -1, offsetX: 1.24, maxWidthM: 2.35, isHero: false },
+        { monoIdx: 2, faceSign: -1, offsetX: 1.24, maxWidthM: 2.35, isHero: false }
+      );
+    } else {
+      // Up to 12 works (e.g. Britain & France Ring 6 [12 works]):
+      // 4 spacious paired slots on 6.8m Monolith 0 (fitting 3.08m Grande Jatte & 2.76m Paris Street at true scale)
+      // + 8 paired gallery slots across Monoliths 1 & 2
+      slots.push(
+        { monoIdx: 0, faceSign: -1, offsetX: -1.72, maxWidthM: 3.16, isHero: true },
+        { monoIdx: 0, faceSign: -1, offsetX: 1.72, maxWidthM: 3.16, isHero: true },
+        { monoIdx: 0, faceSign: 1, offsetX: -1.72, maxWidthM: 3.16, isHero: true },
+        { monoIdx: 0, faceSign: 1, offsetX: 1.72, maxWidthM: 3.16, isHero: true },
         { monoIdx: 1, faceSign: 1, offsetX: -1.24, maxWidthM: 2.35, isHero: true },
         { monoIdx: 2, faceSign: 1, offsetX: -1.24, maxWidthM: 2.35, isHero: true },
         { monoIdx: 1, faceSign: 1, offsetX: 1.24, maxWidthM: 2.35, isHero: false },

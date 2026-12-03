@@ -453,15 +453,20 @@ export class HudController {
     }
     this.lastLineageKey = key;
 
+    const formatList = (names) => {
+      if (names.length <= 5) return names.join(", ");
+      return `${names.slice(0, 5).join(", ")} +${names.length - 5}`;
+    };
+
     const parts = [`<span class="lineage-pill-title">${esc(state.artworkTitle)}</span>`];
     if (state.inbound.length > 0) {
       parts.push(
-        `<span class="lineage-pill-tag"><span class="lineage-dot in"></span><strong>Influenced by:</strong> ${esc(state.inbound.join(", "))}</span>`
+        `<span class="lineage-pill-tag"><span class="lineage-dot in"></span><strong>Influenced by:</strong> ${esc(formatList(state.inbound))}</span>`
       );
     }
     if (state.outbound.length > 0) {
       parts.push(
-        `<span class="lineage-pill-tag"><span class="lineage-dot out"></span><strong>Inspired:</strong> ${esc(state.outbound.join(", "))}</span>`
+        `<span class="lineage-pill-tag"><span class="lineage-dot out"></span><strong>Inspired:</strong> ${esc(formatList(state.outbound))}</span>`
       );
     }
     parts.push(`<span class="lineage-pill-kbd">Aim at stream · L cycle</span>`);

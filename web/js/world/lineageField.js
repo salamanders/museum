@@ -193,6 +193,12 @@ const MOTE_FRAG = `
 function shortArtistName(artist) {
   const raw = artist || "";
   if (/Fayum/i.test(raw)) return "Fayum";
+  if (/Thebes/i.test(raw)) return "Nebamun";
+  if (/Campania/i.test(raw)) return "Boscoreale";
+  if (/Gu Kaizhi/i.test(raw)) return "Gu Kaizhi";
+  if (/Sesshū/i.test(raw)) return "Sesshū";
+  if (/Fang\b|Gabon/i.test(raw)) return "Fang (Gabon)";
+  if (/Hilma\s+af\s+Klint/i.test(raw)) return "af Klint";
   if (/Lascaux/i.test(raw)) return "Lascaux";
   if (/Altamira/i.test(raw)) return "Altamira";
   if (/Sulawesi/i.test(raw)) return "Sulawesi";
@@ -207,6 +213,7 @@ function shortArtistName(artist) {
   if (/Procedural Generative/i.test(raw)) return "2026 Generative";
   const clean = raw.split("(")[0].trim();
   if (!clean) return "";
+  if (/^Rembrandt\b/i.test(clean)) return "Rembrandt";
   if (/^Leonardo\b/i.test(clean)) return "Leonardo";
   if (/^El Greco\b/i.test(clean)) return "El Greco";
   if (/^Grant Wood\b/i.test(clean)) return "Grant Wood";
@@ -249,8 +256,8 @@ export function buildCylinderArc(fromRec, toRec, laneIdx = 0) {
   const laneMag = Math.ceil(laneIdx / 2);
 
   // Fan anchor slightly along each painting's top crown so ribbons never block the canvas face
-  const fromSpread = laneSign * Math.min(fromB.widthM * 0.24, laneMag * 0.18);
-  const toSpread = -laneSign * Math.min(toB.widthM * 0.24, laneMag * 0.18);
+  const fromSpread = laneSign * Math.min(fromB.widthM * 0.24, laneMag * 0.16);
+  const toSpread = -laneSign * Math.min(toB.widthM * 0.24, laneMag * 0.16);
 
   const startPos = fromRec.centerWorld
     .clone()
@@ -293,9 +300,10 @@ export function buildCylinderArc(fromRec, toRec, laneIdx = 0) {
     baseRMid = THREE.MathUtils.clamp(baseRMid, 6.2, 9.2);
   }
 
-  // Subtle harp fanning so parallel threads separate gracefully
-  const rFan = laneSign * laneMag * 0.42;
-  const thetaFan = laneSign * laneMag * 0.055;
+  // Subtle harp fanning so parallel threads separate gracefully (capped for 20+ degree hubs)
+  const cappedMag = Math.min(laneMag, 7);
+  const rFan = laneSign * cappedMag * 0.28;
+  const thetaFan = laneSign * cappedMag * 0.036;
   const zFan = ((laneIdx % 3) - 1) * 0.45;
 
   const rMid = THREE.MathUtils.clamp(baseRMid + rFan, 1.9, CYLINDER_RADIUS - 4.6);
@@ -515,7 +523,7 @@ export class LineageField {
     // Build slim glowing tubes for every chord and merge into ONE batched BufferGeometry
     const TUBE_SEGMENTS = 28;
     const RADIAL_SEGMENTS = 5;
-    const TUBE_RADIUS = 0.024;
+    const TUBE_RADIUS = 0.017;
     const tempGeos = [];
     let totalVerts = 0;
     let totalIndices = 0;
@@ -533,7 +541,7 @@ export class LineageField {
       tempGeos.push(tubeGeo);
 
       // Lightweight invisible raycast tube so Float Mode aiming reveals rich curatorial tooltip
-      const hitGeo = new THREE.TubeGeometry(curve, 24, 0.22, 5, false);
+      const hitGeo = new THREE.TubeGeometry(curve, 16, 0.22, 5, false);
       const hitMesh = new THREE.Mesh(hitGeo, this.constellationHitMat);
       hitMesh.frustumCulled = false;
 
@@ -598,7 +606,7 @@ export class LineageField {
     mergedGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     mergedGeo.setIndex(new THREE.BufferAttribute(indices, 1));
 
-    const initialOpacity = this.mode === 0 ? 0.28 : 0;
+    const initialOpacity = this.mode === 0 ? 0.18 : 0;
     this.constellationMat = new THREE.ShaderMaterial({
       vertexShader: CONSTELLATION_TUBE_VERT,
       fragmentShader: CONSTELLATION_TUBE_FRAG,
@@ -619,13 +627,13 @@ export class LineageField {
     this.constellationMesh.visible = this.mode === 0;
     this.constellationGroup.add(this.constellationMesh);
 
-    // ~64 slow drifting ambient starlight motes scattered along the constellation chords
-    const moteCount = 64;
+    // Slow drifting ambient starlight motes scaled to the constellation's chord density
+    const numCurves = this.constellationCurves.length;
+    const moteCount = Math.min(260, Math.max(64, Math.round(numCurves * 0.95)));
     const motePositions = new Float32Array(moteCount * 3);
     const moteSizes = new Float32Array(moteCount);
     const motePhases = new Float32Array(moteCount);
     const moteTs = new Float32Array(moteCount);
-    const numCurves = this.constellationCurves.length;
 
     for (let i = 0; i < moteCount; i++) {
       const curveIdx = i % numCurves;
@@ -1026,11 +1034,11 @@ export class LineageField {
       let targetConstellation = 0;
       if (this.mode === 0) {
         if (isFloating) {
-          targetConstellation = 0.52;
+          targetConstellation = 0.36;
         } else if (this.streams.length > 0 && this.fade > 0.2) {
-          targetConstellation = 0.14;
+          targetConstellation = 0.08;
         } else {
-          targetConstellation = 0.28;
+          targetConstellation = 0.18;
         }
       }
       this.constellationOpacity = THREE.MathUtils.lerp(
