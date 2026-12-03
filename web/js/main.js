@@ -480,6 +480,7 @@ function bootstrap() {
 
     // Update active bay zone & lazy companion artwork streaming
     worldManager.updateAroundPlayer(player.theta, player.z);
+    worldManager.tickBackgroundStreaming(dt, player.theta, player.z);
 
     // Update lively museum crowd, Docent tours & audio density
     player.getForwardWorld(fwdWorld);

@@ -345,19 +345,25 @@ export class ArtworkService {
       failedLoads: 0,
     };
 
-    // Stagger pre-warming of core public-domain Wikimedia pools
+    // Stagger pre-warming of core public-domain Wikimedia pools (nearest/most-demanded first)
     this.prewarmPools([
       "impressionism",
       "post-impressionism",
-      "ukiyoe",
-      "east-asian",
-      "persian",
+      "romanticism",
+      "avant-garde",
       "dutch",
       "american",
-      "avant-garde",
+      "postwar",
+      "contemporary",
       "renaissance",
-      "romanticism",
+      "persian",
+      "east-asian",
+      "antiquity",
+      "medieval",
+      "prehistoric",
+      "ukiyoe",
       "northern",
+      "popular-classics",
     ]);
   }
 
@@ -365,7 +371,7 @@ export class ArtworkService {
     poolIds.forEach((poolId, idx) => {
       setTimeout(() => {
         this.ensureWingPool(poolId);
-      }, idx * 260);
+      }, idx * 450);
     });
   }
 
@@ -373,9 +379,13 @@ export class ArtworkService {
     if (!this.wingPools.has(poolId)) {
       this.wingPools.set(poolId, {
         items: [],
-        offset: 0,
+        queryIdx: 0,
+        offsets: [],
+        exhaustedQueries: new Set(),
         loading: false,
         exhausted: false,
+        consecutiveFailures: 0,
+        retryAfter: 0,
         waiters: [],
       });
     }
@@ -384,30 +394,52 @@ export class ArtworkService {
 
   async ensureWingPool(poolId, wingTheme = null) {
     const pool = this.getWingPool(poolId);
-    if (pool.items.length >= 16 || pool.loading || pool.exhausted) {
+    if (pool.items.length >= 24 || pool.loading || pool.exhausted || Date.now() < pool.retryAfter) {
+      return;
+    }
+
+    const theme = wingTheme || WING_THEMES[poolId] || WING_THEMES.impressionism;
+    const queries =
+      Array.isArray(theme.wikiQueries) && theme.wikiQueries.length > 0
+        ? theme.wikiQueries
+        : [theme.wikiQuery];
+
+    while (pool.offsets.length < queries.length) {
+      pool.offsets.push(0);
+    }
+
+    let chosenIdx = -1;
+    for (let k = 0; k < queries.length; k++) {
+      const idx = (pool.queryIdx + k) % queries.length;
+      if (!pool.exhaustedQueries.has(idx) && queries[idx]) {
+        chosenIdx = idx;
+        break;
+      }
+    }
+    if (chosenIdx === -1) {
+      pool.exhausted = true;
       return;
     }
 
     pool.loading = true;
-    const theme = wingTheme || WING_THEMES[poolId] || WING_THEMES.impressionism;
 
     try {
       const params = new URLSearchParams({
         action: "query",
         generator: "search",
         gsrnamespace: "6",
-        gsrsearch: theme.wikiQuery,
+        gsrsearch: queries[chosenIdx],
         gsrlimit: "45",
-        gsroffset: String(pool.offset),
+        gsroffset: String(pool.offsets[chosenIdx] || 0),
         prop: "imageinfo",
         iiprop: "url|size|extmetadata",
-        iiurlwidth: "1280",
+        iiurlwidth: "960",
         format: "json",
         origin: "*",
       });
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
+      const timeout = setTimeout(() => controller.abort(), 10000);
       const res = await fetch(`${MUSEUM_CONFIG.WIKIMEDIA_API_BASE}?${params.toString()}`, {
         mode: "cors",
         signal: controller.signal,
@@ -420,10 +452,12 @@ export class ArtworkService {
       const json = await res.json();
       const pages = Object.values(json?.query?.pages || {});
 
+      pool.consecutiveFailures = 0;
+
       if (pages.length === 0) {
-        pool.exhausted = true;
+        pool.exhaustedQueries.add(chosenIdx);
       } else {
-        pool.offset += 45;
+        pool.offsets[chosenIdx] += 45;
         for (const page of pages) {
           if (!page?.pageid || this.usedExternalIds.has(page.pageid)) continue;
           const item = parseWikiArtwork(page, theme);
@@ -431,12 +465,21 @@ export class ArtworkService {
             pool.items.push(item);
           }
         }
-        if (!json?.continue?.gsroffset && pool.items.length === 0) {
-          pool.exhausted = true;
+        if (!json?.continue?.gsroffset) {
+          pool.exhaustedQueries.add(chosenIdx);
         }
       }
+
+      pool.queryIdx = (chosenIdx + 1) % queries.length;
+      if (pool.exhaustedQueries.size >= queries.length && pool.items.length === 0) {
+        pool.exhausted = true;
+      }
     } catch (_) {
-      pool.exhausted = true;
+      pool.consecutiveFailures += 1;
+      pool.retryAfter = Date.now() + Math.min(15000, 2500 * pool.consecutiveFailures);
+      if (pool.consecutiveFailures >= 4) {
+        pool.exhausted = true;
+      }
     } finally {
       pool.loading = false;
       const waiters = pool.waiters.splice(0, pool.waiters.length);
@@ -486,10 +529,27 @@ export class ArtworkService {
     return perSlot;
   }
 
+  async _pullFromPoolWithRetry(poolId, theme, maxAttempts = 3) {
+    const pool = this.getWingPool(poolId);
+    let item = this.takeUniqueFromPool(pool);
+    for (let attempt = 0; !item && attempt < maxAttempts; attempt++) {
+      if (pool.exhausted) break;
+      if (pool.loading) {
+        await new Promise((res) => pool.waiters.push(res));
+      } else if (Date.now() < pool.retryAfter) {
+        break;
+      } else {
+        await this.ensureWingPool(poolId, theme);
+      }
+      item = this.takeUniqueFromPool(pool);
+    }
+    return { item, pool };
+  }
+
   /**
    * Lazily fills pending spare monolith slots for a bay near the player.
-   * Calls `onSlotFilled(slotIdx, artwork)` for each newly resolved Wikimedia work
-   * and returns the array of filled `{ slotIdx, artwork }` entries.
+   * Falls back to `popular-classics` if a thematic pool exhausts, and keeps slots
+   * pending during transient backoff rather than dropping them permanently.
    */
   async fillPendingBaySlots(sectorIdx, ringIdx, zone, onSlotFilled = null) {
     const key = `bay-${sectorIdx}-${ringIdx}`;
@@ -505,40 +565,73 @@ export class ArtworkService {
     this.fillingBays.add(key);
     const filled = [];
     const poolId = zone?.poolId || list[pendingIndices[0]]?.pendingPoolId || "impressionism";
-    const pool = this.getWingPool(poolId);
+    const poolTheme = zone || WING_THEMES[poolId] || WING_THEMES.impressionism;
+    const fallbackTheme = WING_THEMES["popular-classics"];
 
     try {
       for (const slotIdx of pendingIndices) {
         if (!list[slotIdx]?.pending) continue;
 
-        for (let attempt = 0; attempt < 2; attempt++) {
-          if (pool.items.length > 0 || pool.exhausted) break;
-          if (!pool.loading) {
-            await this.ensureWingPool(poolId, zone);
-          } else {
-            await new Promise((res) => pool.waiters.push(res));
-          }
+        let { item, pool } = await this._pullFromPoolWithRetry(poolId, poolTheme, 3);
+        let fallbackPool = null;
+
+        if (!item && (pool.exhausted || Date.now() < pool.retryAfter)) {
+          const fbRes = await this._pullFromPoolWithRetry("popular-classics", fallbackTheme, 2);
+          item = fbRes.item;
+          fallbackPool = fbRes.pool;
         }
 
-        const item = this.takeUniqueFromPool(pool);
         if (item) {
           const tagged = { ...item, sector: sectorIdx, ring: ringIdx };
           list[slotIdx] = tagged;
           filled.push({ slotIdx, artwork: tagged });
           onSlotFilled?.(slotIdx, tagged);
-        } else {
+        } else if (pool.exhausted && (!fallbackPool || fallbackPool.exhausted)) {
           list[slotIdx] = null;
+        } else {
+          // Keep pending for next background wave once transient backoff elapses
+          list[slotIdx] = { pending: true, pendingPoolId: poolId };
         }
       }
 
-      if (pool.items.length < 10 && !pool.exhausted && !pool.loading) {
-        this.ensureWingPool(poolId, zone);
+      const pool = this.getWingPool(poolId);
+      if (pool.items.length < 10 && !pool.exhausted && !pool.loading && Date.now() >= pool.retryAfter) {
+        this.ensureWingPool(poolId, poolTheme);
       }
     } finally {
       this.fillingBays.delete(key);
     }
 
     return filled;
+  }
+
+  /**
+   * Resolves a fresh replacement artwork when a streamed image fails to load.
+   */
+  async fetchReplacementArtwork(sectorIdx, ringIdx, slotIdx, zone) {
+    const key = `bay-${sectorIdx}-${ringIdx}`;
+    const list = this.bayAssignments.get(key);
+    const poolId = zone?.poolId || "impressionism";
+    const poolTheme = zone || WING_THEMES[poolId] || WING_THEMES.impressionism;
+
+    let { item } = await this._pullFromPoolWithRetry(poolId, poolTheme, 2);
+    if (!item) {
+      const fbRes = await this._pullFromPoolWithRetry("popular-classics", WING_THEMES["popular-classics"], 2);
+      item = fbRes.item;
+    }
+
+    if (item) {
+      const tagged = { ...item, sector: sectorIdx, ring: ringIdx };
+      if (list && slotIdx < list.length) {
+        list[slotIdx] = tagged;
+      }
+      return tagged;
+    }
+
+    if (list && slotIdx < list.length) {
+      list[slotIdx] = { pending: true, pendingPoolId: poolId };
+    }
+    return null;
   }
 
   /**
@@ -693,26 +786,37 @@ export class ArtworkService {
     }
   }
 
+  async _fetchImgElement(url) {
+    return new Promise((resolve, reject) => {
+      const el = new Image();
+      el.crossOrigin = "anonymous";
+      el.decoding = "async";
+      const timer = setTimeout(() => {
+        el.src = "";
+        reject(new Error("Image load timeout"));
+      }, 12000);
+      el.onload = () => {
+        clearTimeout(timer);
+        resolve(el);
+      };
+      el.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error("Image load error"));
+      };
+      el.src = url;
+    });
+  }
+
   async loadImageTexture(url, artwork) {
     try {
-      const img = await new Promise((resolve, reject) => {
-        const el = new Image();
-        el.crossOrigin = "anonymous";
-        el.decoding = "async";
-        const timer = setTimeout(() => {
-          el.src = "";
-          reject(new Error("Image load timeout"));
-        }, 8500);
-        el.onload = () => {
-          clearTimeout(timer);
-          resolve(el);
-        };
-        el.onerror = () => {
-          clearTimeout(timer);
-          reject(new Error("Image load error"));
-        };
-        el.src = url;
-      });
+      let img = null;
+      try {
+        img = await this._fetchImgElement(url);
+      } catch (firstErr) {
+        if (!artwork.isStreamed) throw firstErr;
+        await new Promise((r) => setTimeout(r, 1200));
+        img = await this._fetchImgElement(url);
+      }
 
       if (img.decode) {
         await img.decode().catch(() => {});

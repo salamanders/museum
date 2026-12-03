@@ -13,12 +13,20 @@ import {
  */
 export const WIKI_POOLS = {
   prehistoric: {
+    wikiQueries: [
+      'filetype:bitmap (Altamira OR Lascaux OR Breuil OR Tassili) (bison OR deer OR horse OR cave OR painting) -map -diagram -sign -logo',
+      'filetype:bitmap "Tomb of" MET tempera -statue -vase -jar -box',
+    ],
     wikiQuery:
-      'filetype:bitmap (petroglyph OR "rock art" OR "cave painting") -map -diagram -sign -logo -building -museum',
+      'filetype:bitmap (Altamira OR Lascaux OR Breuil OR Tassili) (bison OR deer OR horse OR cave OR painting) -map -diagram -sign -logo',
     artworkType: "Rock Art",
     framePreference: "dark-wood",
   },
   antiquity: {
+    wikiQueries: [
+      'filetype:bitmap "Google Art Project" (fresco OR mosaic OR Egyptian OR Pompeii OR Roman OR Greek) painting -coin -vase -statue -bust -helmet',
+      'filetype:bitmap (Pompeii OR Fayum OR Egyptian OR Herculaneum) (fresco OR mural OR mosaic OR portrait) -coin -vase -statue -bust -map',
+    ],
     wikiQuery:
       'filetype:bitmap "Google Art Project" (fresco OR mosaic OR Egyptian OR Pompeii OR Roman OR Greek) painting -coin -vase -statue -bust -helmet',
     artworkType: "Painting",
@@ -31,27 +39,32 @@ export const WIKI_POOLS = {
     framePreference: "gilt",
   },
   renaissance: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Botticelli OR Raphael OR Titian OR Caravaggio OR Rubens OR Veronese)',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Botticelli OR Raphael OR Titian OR Caravaggio OR Rubens OR Veronese OR Michelangelo OR Leonardo)',
     artworkType: "Painting",
     framePreference: "gilt",
   },
   northern: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Bruegel OR Dürer OR Cranach OR Memling OR Holbein OR Eyck)',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Bruegel OR Dürer OR Cranach OR Memling OR Holbein OR Eyck OR Bosch)',
     artworkType: "Painting",
     framePreference: "dark-wood",
   },
   dutch: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Rembrandt OR Vermeer OR Steen OR Ruisdael OR Cuyp OR Hals)',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Rembrandt OR Vermeer OR Steen OR Ruisdael OR Cuyp OR Hals OR Hooch)',
     artworkType: "Painting",
     framePreference: "dark-wood",
   },
   romanticism: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Turner OR Friedrich OR Delacroix OR Constable OR Bierstadt OR Goya)',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Turner OR Friedrich OR Delacroix OR Constable OR Bierstadt OR Goya OR Aivazovsky OR Waterhouse)',
     artworkType: "Painting",
     framePreference: "dark-wood",
   },
   ukiyoe: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Hokusai OR Hiroshige OR Utamaro OR Kuniyoshi) print',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Hokusai OR Hiroshige OR Utamaro OR Kuniyoshi OR Hasui OR Yoshitoshi) print',
     artworkType: "Print",
     framePreference: "warm-oak",
   },
@@ -63,41 +76,59 @@ export const WIKI_POOLS = {
   },
   persian: {
     wikiQuery:
-      'filetype:bitmap "Google Art Project" (miniature OR Shahnama OR Mughal OR Persian OR Safavid) -vase -ewer -bowl -tile -carpet -helmet -armor -dagger -coin -plate -dish -vessel -bottle -lamp -jar -jug -sword -textile',
+      'filetype:bitmap "Google Art Project" (miniature OR Shahnama OR Mughal OR Persian OR Safavid) -vase -bowl -tile -carpet -helmet -armor -coin -plate -dish',
     artworkType: "Painting",
     framePreference: "gilt",
   },
   impressionism: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Monet OR Renoir OR Pissarro OR Sisley OR Degas OR Morisot) oil',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Monet OR Renoir OR Pissarro OR Sisley OR Degas OR Morisot OR Manet OR Caillebotte) oil',
     artworkType: "Painting",
     framePreference: "warm-oak",
   },
   "post-impressionism": {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Gogh OR Cézanne OR Gauguin OR Seurat OR Signac OR Lautrec)',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Gogh OR Cézanne OR Gauguin OR Seurat OR Signac OR Lautrec OR Rousseau OR Redon)',
     artworkType: "Painting",
     framePreference: "float-maple",
   },
   american: {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Sargent OR Homer OR Whistler OR Eakins OR Chase OR Bellows)',
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Sargent OR Homer OR Whistler OR Bierstadt OR Church OR Cassatt OR Remington OR Hopper)',
     artworkType: "Painting",
     framePreference: "modern-black",
   },
   "avant-garde": {
-    wikiQuery: 'filetype:bitmap "Google Art Project" (Kandinsky OR Klimt OR Schiele OR Modigliani OR Malevich OR Marc)',
+    wikiQueries: [
+      'filetype:bitmap "Google Art Project" (Klimt OR Kandinsky OR Schiele OR Modigliani OR Malevich OR Marc OR Klee OR Delaunay)',
+      'filetype:bitmap "Alphonse Mucha" -photo -grave -portrait -signature -stamp',
+    ],
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Klimt OR Kandinsky OR Schiele OR Modigliani OR Malevich OR Marc OR Klee OR Delaunay)',
     artworkType: "Painting",
     framePreference: "float-maple",
   },
   postwar: {
-    wikiQuery:
-      'filetype:bitmap "Google Art Project" (Klee OR "Robert Delaunay" OR Moholy-Nagy OR Mondrian OR Demuth OR "Joseph Stella") -portrait -photo -building',
-    artworkType: "Painting",
+    wikiQueries: [
+      'filetype:bitmap WPA poster -logo -diagram -stamp',
+      'filetype:bitmap "Ansel Adams" National Archives -contact -sheet -portrait',
+      'filetype:bitmap NASA Apollo (moon OR lunar OR Earth OR spacewalk) -diagram -chart -logo -patch -insignia',
+    ],
+    wikiQuery: 'filetype:bitmap WPA poster -logo -diagram -stamp',
+    artworkType: "Poster / Photo",
     framePreference: "modern-black",
   },
   contemporary: {
     wikiQuery:
-      'filetype:bitmap (NASA OR "James Webb" OR "Hubble" nebula) -diagram -chart -logo -text -portrait -astronaut',
+      'filetype:bitmap (Hubble OR Webb OR JWST) (nebula OR galaxy OR cluster OR supernova OR Carina OR Orion) NASA -diagram -chart -logo -illustration',
     artworkType: "Digital / Lens",
     framePreference: "modern-black",
+  },
+  "popular-classics": {
+    wikiQuery:
+      'filetype:bitmap "Google Art Project" (Monet OR Gogh OR Klimt OR Vermeer OR Turner OR Hokusai OR Bierstadt OR Sargent OR Waterhouse)',
+    artworkType: "Painting",
+    framePreference: "warm-oak",
   },
 };
 
@@ -353,6 +384,7 @@ export function getCylinderZone(sectorIdx, ringIdx) {
     mapColor: sector.mapColor,
     poolId,
     wikiQuery: pool.wikiQuery,
+    wikiQueries: pool.wikiQueries || [pool.wikiQuery],
     artworkType: pool.artworkType,
     framePreference: pool.framePreference,
     architecture: ring.architecture,

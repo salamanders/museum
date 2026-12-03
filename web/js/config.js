@@ -32,8 +32,8 @@ export const MUSEUM_CONFIG = {
   POLITE_STEP_ASIDE_DELAY: 2.0,
 
   // Texture & API settings
-  MAX_CONCURRENT_TEXTURE_LOADS: 6,
-  MAX_CACHED_TEXTURES: 140,
+  MAX_CONCURRENT_TEXTURE_LOADS: 4,
+  MAX_CACHED_TEXTURES: 360,
   WIKIMEDIA_API_BASE: "https://commons.wikimedia.org/w/api.php",
 
   // Architectural trim & furniture palette

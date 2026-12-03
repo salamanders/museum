@@ -456,6 +456,8 @@ export class CylinderWorld {
     this.onZoneChanged = null;
     this._lastPlayerSector = -1;
     this._lastPlayerRing = -1;
+    this._bgStreamAccum = 0;
+    this._allBaysFilled = false;
 
     this._buildFloorRings();
     this._buildTimeRibsAndSignage();
@@ -979,6 +981,7 @@ export class CylinderWorld {
       isClassical,
     };
 
+    const bay = this.bays.get(`bay-${sectorIdx}-${ringIdx}`);
     const record = buildArtworkInstallation(
       builderSlot,
       artwork,
@@ -986,9 +989,29 @@ export class CylinderWorld {
       this.artworkService,
       ZERO_VEC,
       (failedRec) => {
-        // Hide failed streamed works cleanly (never leave blank grey frames)
-        if (failedRec?.group) {
-          failedRec.group.visible = false;
+        if (!failedRec) return;
+        monoGroup.remove(failedRec.group);
+        for (const d of failedRec.disposables || []) {
+          d?.dispose?.();
+        }
+        const idx = this.allArtworks.indexOf(failedRec);
+        if (idx >= 0) this.allArtworks.splice(idx, 1);
+        if (failedRec.artwork?.id) {
+          this.artworksById.delete(failedRec.artwork.id);
+        }
+        slotDef.filled = false;
+        slotDef.record = null;
+        this._allBaysFilled = false;
+
+        if (artwork.isStreamed && (slotDef.retryCount || 0) < 2) {
+          slotDef.retryCount = (slotDef.retryCount || 0) + 1;
+          this.artworkService
+            .fetchReplacementArtwork(sectorIdx, ringIdx, slotDef.slotIdx, bay?.zone)
+            .then((rep) => {
+              if (rep && !slotDef.filled) {
+                this._mountArtworkOnSlot(slotDef, rep, sectorIdx, ringIdx, isClassical);
+              }
+            });
         }
       }
     );
@@ -1002,7 +1025,7 @@ export class CylinderWorld {
         child.rotation.x = Math.atan2(0.28, Math.max(0.4, sconceY - record.centerY)) - Math.PI / 2;
 
         const armGeo = new THREE.BoxGeometry(0.024, 0.024, 0.28);
-        this.disposables.push(armGeo);
+        record.disposables.push(armGeo);
         const arm = new THREE.Mesh(armGeo, isClassical ? this.materials.brassRail : this.materials.trackBlack);
         arm.position.set(0, sconceY + 0.02, 0.14);
         record.group.add(arm);
@@ -1112,6 +1135,52 @@ export class CylinderWorld {
           }
         });
       }
+    }
+  }
+
+  /**
+   * Progressively populates remaining unfilled bays across the cylinder outward from the player,
+   * so distant walls across the open skylight fill in without waiting to walk right into them.
+   */
+  tickBackgroundStreaming(dt, playerTheta, playerZ) {
+    if (this._allBaysFilled) return;
+    this._bgStreamAccum += Math.min(0.05, Number.isFinite(dt) ? dt : 0);
+    if (this._bgStreamAccum < 0.85) return;
+    this._bgStreamAccum = 0;
+
+    const candidates = [];
+    for (const bay of this.bays.values()) {
+      const bayKey = `bay-${bay.sector}-${bay.ring}`;
+      if (this.artworkService.fillingBays.has(bayKey)) continue;
+      const list = this.artworkService.bayAssignments.get(bayKey);
+      const hasPending = Array.isArray(list)
+        ? list.some((entry, idx) => entry?.pending && !bay.slotDefs[idx]?.filled)
+        : bay.slotDefs.some((sd) => !sd.filled);
+      if (!hasPending) continue;
+
+      const bayTheta = SECTOR_THETA[bay.sector];
+      const bayZ = RING_Z[bay.ring];
+      const dArc = shortestDeltaTheta(bayTheta, playerTheta) * CYLINDER_RADIUS;
+      const dist = Math.hypot(dArc, bayZ - playerZ);
+      candidates.push({ bay, dist });
+    }
+
+    if (candidates.length === 0) {
+      if (this.artworkService.fillingBays.size === 0) {
+        this._allBaysFilled = true;
+      }
+      return;
+    }
+
+    candidates.sort((a, b) => a.dist - b.dist);
+    const wave = candidates.slice(0, 2);
+    for (const { bay } of wave) {
+      this.artworkService.fillPendingBaySlots(bay.sector, bay.ring, bay.zone, (slotIdx, artwork) => {
+        const slotDef = bay.slotDefs[slotIdx];
+        if (slotDef && !slotDef.filled && artwork) {
+          this._mountArtworkOnSlot(slotDef, artwork, bay.sector, bay.ring, bay.isClassical);
+        }
+      });
     }
   }
 
