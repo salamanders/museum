@@ -18,27 +18,34 @@ const CONSTELLATION_TUBE_VERT = `
   attribute vec3 color;
   varying vec2 vUv;
   varying vec3 vColor;
+  varying float vCamDist;
 
   void main() {
     vUv = uv;
     vColor = color;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vCamDist = length(mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
 const CONSTELLATION_TUBE_FRAG = `
   uniform float uTime;
   uniform float uOpacity;
+  uniform float uNearFade;
 
   varying vec2 vUv;
   varying vec3 vColor;
+  varying float vCamDist;
 
   void main() {
     float endFade = smoothstep(0.0, 0.045, vUv.x) * smoothstep(1.0, 0.955, vUv.x);
     float wave = 0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 1.45);
     float shimmer = 0.80 + 0.20 * pow(wave, 1.8);
+    // Softly hush chords right over the visitor's eyes while walking; reveal in full when floating
+    float distAtten = mix(1.0, 0.28 + 0.72 * smoothstep(2.8, 12.5, vCamDist), uNearFade);
     vec3 col = mix(vColor, vec3(1.0, 0.95, 0.84), 0.16 * pow(wave, 2.2));
-    float alpha = endFade * shimmer * uOpacity;
+    float alpha = endFade * shimmer * distAtten * uOpacity;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(col, alpha);
   }
@@ -248,16 +255,24 @@ function getRecordBasis(rec) {
   };
 }
 
-export function buildCylinderArc(fromRec, toRec, laneIdx = 0) {
+export function buildCylinderArc(fromRec, toRec, laneIdx = 0, totalLanes = 0) {
   const fromB = getRecordBasis(fromRec);
   const toB = getRecordBasis(toRec);
 
   const laneSign = laneIdx === 0 ? 0 : laneIdx % 2 === 1 ? 1 : -1;
   const laneMag = Math.ceil(laneIdx / 2);
 
-  // Fan anchor slightly along each painting's top crown so ribbons never block the canvas face
-  const fromSpread = laneSign * Math.min(fromB.widthM * 0.24, laneMag * 0.16);
-  const toSpread = -laneSign * Math.min(toB.widthM * 0.24, laneMag * 0.16);
+  // Fan anchors smoothly across each painting's full top crown so mega-hubs fan like harp strings
+  let fromSpread;
+  let toSpread;
+  if (totalLanes > 1) {
+    const frac = (laneIdx / (totalLanes - 1)) * 2 - 1; // [-1 .. +1]
+    fromSpread = frac * Math.min(fromB.widthM * 0.42, 0.9);
+    toSpread = -frac * Math.min(toB.widthM * 0.34, 0.7);
+  } else {
+    fromSpread = laneSign * Math.min(fromB.widthM * 0.28, laneMag * 0.16);
+    toSpread = -laneSign * Math.min(toB.widthM * 0.28, laneMag * 0.16);
+  }
 
   const startPos = fromRec.centerWorld
     .clone()
@@ -617,6 +632,7 @@ export class LineageField {
       uniforms: {
         uTime: { value: this.time },
         uOpacity: { value: initialOpacity },
+        uNearFade: { value: 1.0 },
       },
     });
 
@@ -713,6 +729,10 @@ export class LineageField {
 
     const inboundNames = [];
     const outboundNames = [];
+    const totalConns = record.artwork.connections.length;
+    const outerRadius = totalConns >= 13 ? 0.066 : totalConns >= 7 ? 0.082 : 0.105;
+    const coreRadius = totalConns >= 13 ? 0.017 : totalConns >= 7 ? 0.020 : 0.024;
+    const moteScale = totalConns >= 13 ? 0.48 : totalConns >= 7 ? 0.72 : 1.0;
 
     record.artwork.connections.forEach((conn, idx) => {
       const targetMeta = MASTERPIECE_BY_ID.get(conn.targetId);
@@ -727,7 +747,7 @@ export class LineageField {
       if (isInbound) inboundNames.push(shortArtist || targetMeta.title);
       else outboundNames.push(shortArtist || targetMeta.title);
 
-      const curve = buildCylinderArc(fromRec, toRec, idx);
+      const curve = buildCylinderArc(fromRec, toRec, idx, totalConns);
       const rawLength = curve.getLength();
       const length = Number.isFinite(rawLength) && rawLength > 0 ? Math.max(2, rawLength) : 10;
       const tubularSegments = Math.min(180, Math.max(44, Math.round(length * 4.2)));
@@ -757,8 +777,8 @@ export class LineageField {
           },
         });
 
-      const outerGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.11, 10, false);
-      const coreGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.025, 8, false);
+      const outerGeo = new THREE.TubeGeometry(curve, tubularSegments, outerRadius, 10, false);
+      const coreGeo = new THREE.TubeGeometry(curve, tubularSegments, coreRadius, 8, false);
       const outerMesh = new THREE.Mesh(outerGeo, makeRibbonMat(false));
       const coreMesh = new THREE.Mesh(coreGeo, makeRibbonMat(true));
       outerMesh.frustumCulled = false;
@@ -778,8 +798,8 @@ export class LineageField {
         note: conn.note,
       };
 
-      // Drifting glowing motes along the hollow-cylinder spline
-      const moteCount = Math.min(80, Math.max(28, Math.round(length * 2.2)));
+      // Drifting glowing motes along the hollow-cylinder spline (scaled calmly on mega-hubs)
+      const moteCount = Math.min(72, Math.max(16, Math.round(length * 2.1 * moteScale)));
       const positions = new Float32Array(moteCount * 3);
       const sizes = new Float32Array(moteCount);
       const phases = new Float32Array(moteCount);
@@ -1023,8 +1043,9 @@ export class LineageField {
     }
 
     if (this.streams.length > 0 && this.lingerTimer > 0) {
-      // Soften slightly during Inspect Mode so the painting stays crystal-clear
-      const targetFade = inspectRecord ? 0.56 : 1.0;
+      // Soften slightly during Inspect Mode or on dense mega-hubs so ribbons stay luminous, never blown out
+      const hubFade = this.streams.length >= 13 ? 0.84 : 1.0;
+      const targetFade = inspectRecord ? 0.52 : hubFade;
       this.fade = THREE.MathUtils.lerp(this.fade, targetFade, Math.min(1, clampedDt * 3.8));
       this._hudState.visible = this.enabled && this.fade > 0.02;
     }
@@ -1049,6 +1070,14 @@ export class LineageField {
       const visible = this.constellationOpacity > 0.004;
       this.constellationMat.uniforms.uTime.value = this.time;
       this.constellationMat.uniforms.uOpacity.value = this.constellationOpacity;
+      if (this.constellationMat.uniforms.uNearFade) {
+        const targetNearFade = isFloating ? 0.0 : 1.0;
+        this.constellationMat.uniforms.uNearFade.value = THREE.MathUtils.lerp(
+          this.constellationMat.uniforms.uNearFade.value,
+          targetNearFade,
+          Math.min(1, clampedDt * 4.5)
+        );
+      }
       this.constellationMesh.visible = visible;
 
       if (this.constellationMotes && this.constellationMoteMat) {

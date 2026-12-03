@@ -236,9 +236,11 @@ export class HudController {
         const srcSector = Number.isInteger(srcRec?.sector) ? srcRec.sector : artwork.sector;
         const srcRing = Number.isInteger(srcRec?.ring) ? srcRec.ring : artwork.ring;
 
-        for (const conn of conns) {
+        const inbound = conns.filter((c) => c.dir !== "out" && MASTERPIECE_BY_ID.has(c.targetId));
+        const outbound = conns.filter((c) => c.dir === "out" && MASTERPIECE_BY_ID.has(c.targetId));
+
+        const buildItem = (conn) => {
           const target = MASTERPIECE_BY_ID.get(conn.targetId);
-          if (!target) continue;
           const targetRec = worldManager?.getArtworkRecord?.(target.id) || null;
           const targetSector = Number.isInteger(targetRec?.sector) ? targetRec.sector : target.sector;
           const targetRing = Number.isInteger(targetRec?.ring) ? targetRec.ring : target.ring;
@@ -275,8 +277,56 @@ export class HudController {
               onVisitConnection(target.id);
             });
           }
-          this.inspectConnectionsList.appendChild(li);
-        }
+          return li;
+        };
+
+        const INITIAL_PER_GROUP = 4;
+        const appendGroup = (title, dirClass, items) => {
+          if (items.length === 0) return;
+          const headingLi = document.createElement("li");
+          headingLi.className = "inspect-conn-group-header";
+          headingLi.innerHTML = `<span class="lineage-dot ${dirClass}"></span><span>${esc(title)}</span><span class="inspect-conn-group-count">${items.length}</span>`;
+          this.inspectConnectionsList.appendChild(headingLi);
+
+          const overflowEls = [];
+          items.forEach((conn, idx) => {
+            const el = buildItem(conn);
+            if (idx >= INITIAL_PER_GROUP) {
+              el.classList.add("hidden");
+              overflowEls.push(el);
+            }
+            this.inspectConnectionsList.appendChild(el);
+          });
+
+          if (overflowEls.length > 0) {
+            const moreLi = document.createElement("li");
+            moreLi.className = "inspect-conn-more-row";
+            const moreBtn = document.createElement("button");
+            moreBtn.type = "button";
+            moreBtn.className = "inspect-conn-more-btn";
+            let expanded = false;
+            const syncLabel = () => {
+              moreBtn.textContent = expanded
+                ? "Show fewer"
+                : `Show ${overflowEls.length} more ${title.toLowerCase()}…`;
+            };
+            syncLabel();
+            moreBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              expanded = !expanded;
+              for (const el of overflowEls) {
+                el.classList.toggle("hidden", !expanded);
+              }
+              syncLabel();
+            });
+            moreLi.appendChild(moreBtn);
+            this.inspectConnectionsList.appendChild(moreLi);
+          }
+        };
+
+        appendGroup("Influenced by", "in", inbound);
+        appendGroup("Inspired", "out", outbound);
+
         this.inspectConnections.classList.toggle("hidden", this.inspectConnectionsList.children.length === 0);
       } else {
         this.inspectConnections.classList.add("hidden");

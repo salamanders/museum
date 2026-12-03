@@ -78,6 +78,8 @@ export class MapOverlay {
     this.isOpen = false;
     this._lastDocentListKey = "";
     this._legendBuilt = false;
+    this._artNodes = [];
+    this.hoveredArtworkId = null;
 
     this.closeBtn.addEventListener("click", () => this.close());
     this.returnBtn.addEventListener("click", () => {
@@ -90,6 +92,39 @@ export class MapOverlay {
         if (this.onOpenTours) this.onOpenTours();
       });
     }
+
+    this.canvas.addEventListener("mousemove", (e) => {
+      if (!this.isOpen || this._artNodes.length === 0) return;
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const mx = ((e.clientX - rect.left) / rect.width) * this.canvas.width;
+      const my = ((e.clientY - rect.top) / rect.height) * this.canvas.height;
+
+      let bestId = null;
+      let bestDistSq = 15 * 15;
+      for (const n of this._artNodes) {
+        const dx = mx - n.x;
+        const dy = my - n.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestId = n.id;
+        }
+      }
+      if (bestId !== this.hoveredArtworkId) {
+        this.hoveredArtworkId = bestId;
+        this.canvas.style.cursor = bestId ? "pointer" : "default";
+        this.render();
+      }
+    });
+
+    this.canvas.addEventListener("mouseleave", () => {
+      if (this.hoveredArtworkId !== null) {
+        this.hoveredArtworkId = null;
+        this.canvas.style.cursor = "default";
+        if (this.isOpen) this.render();
+      }
+    });
   }
 
   setStoryManager(storyManager) {
@@ -107,6 +142,7 @@ export class MapOverlay {
   open() {
     this.isOpen = true;
     this._lastDocentListKey = "";
+    this.hoveredArtworkId = null;
     this.overlay.classList.remove("hidden");
     this.playerController.setMapOpen(true);
     if (this.onToggleCallback) this.onToggleCallback(true);
@@ -116,6 +152,8 @@ export class MapOverlay {
   close() {
     this.isOpen = false;
     this._lastDocentListKey = "";
+    this.hoveredArtworkId = null;
+    this.canvas.style.cursor = "default";
     this.overlay.classList.add("hidden");
     this.playerController.setMapOpen(false);
     if (this.onToggleCallback) this.onToggleCallback(false);
@@ -220,7 +258,8 @@ export class MapOverlay {
     this.statsEl.textContent =
       `Curated masterpieces: ${curatedCount} (${totalArtworks} hung)\n` +
       `Cylinder: ${NUM_SECTORS} World Sectors × ${NUM_RINGS} Era Rings\n` +
-      `Mode: ${pPose.floating ? "Axis Float (360°)" : "Floor Surface Gravity"}`;
+      `Mode: ${pPose.floating ? "Axis Float (360°)" : "Floor Surface Gravity"}\n` +
+      `Tip: Hover any dot to isolate its lineage`;
     this.statsEl.style.whiteSpace = "pre-line";
 
     // Draw Unwrapped World (0°-360°) × Time (45,000 BCE bottom -> 2026 top) Architectural Map
@@ -338,15 +377,41 @@ export class MapOverlay {
     ctx.lineWidth = 1.6;
     ctx.strokeRect(mapX, mapY, mapW, mapH);
 
-    // 3. Draw faint golden/teal lineage arcs connecting documented masterpieces
+    // 3. Draw archival golden/teal lineage arcs; hovering any masterpiece isolates its exact web
     const allArt = this.worldManager.allArtworks || [];
     const byId = this.worldManager.artworksById;
+    const hoveredRec = this.hoveredArtworkId && byId ? byId.get(this.hoveredArtworkId) || null : null;
+    const hoveredNeighborDirs = new Map();
+    if (hoveredRec?.artwork?.connections) {
+      for (const c of hoveredRec.artwork.connections) {
+        hoveredNeighborDirs.set(c.targetId, c.dir);
+      }
+    }
+
+    const drawCurvedArc = (u1, y1, u2, y2) => {
+      const segs = buildWrappedSegments(u1, y1, u2, y2);
+      for (const seg of segs) {
+        const sx1 = mapX + seg.u1 * mapW;
+        const sx2 = mapX + seg.u2 * mapW;
+        const mx = (sx1 + sx2) / 2;
+        const my = (seg.y1 + seg.y2) / 2 - Math.min(18, Math.hypot(sx2 - sx1, seg.y2 - seg.y1) * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(sx1, seg.y1);
+        ctx.quadraticCurveTo(mx, my, sx2, seg.y2);
+        ctx.stroke();
+      }
+    };
+
     if (allArt.length > 0 && byId) {
       const drawnPairs = new Set();
       ctx.save();
       ctx.beginPath();
       ctx.rect(mapX, mapY, mapW, mapH);
       ctx.clip();
+
+      const bgAlphaIn = hoveredRec ? 0.045 : 0.115;
+      const bgAlphaOut = hoveredRec ? 0.04 : 0.105;
+      ctx.lineWidth = hoveredRec ? 0.65 : 0.75;
 
       for (const rec of allArt) {
         const conns = rec.artwork?.connections;
@@ -364,23 +429,25 @@ export class MapOverlay {
           if (drawnPairs.has(pairKey)) continue;
           drawnPairs.add(pairKey);
 
-          const u2 = thetaToU(targetRec.theta);
-          const y2 = toScreenY(targetRec.z);
-          const segs = buildWrappedSegments(u1, y1, u2, y2);
-
           ctx.strokeStyle =
-            c.dir === "in" ? "rgba(196, 150, 58, 0.15)" : "rgba(56, 146, 140, 0.14)";
-          ctx.lineWidth = 0.8;
-          for (const seg of segs) {
-            const sx1 = mapX + seg.u1 * mapW;
-            const sx2 = mapX + seg.u2 * mapW;
-            const mx = (sx1 + sx2) / 2;
-            const my = (seg.y1 + seg.y2) / 2 - Math.min(18, Math.hypot(sx2 - sx1, seg.y2 - seg.y1) * 0.14);
-            ctx.beginPath();
-            ctx.moveTo(sx1, seg.y1);
-            ctx.quadraticCurveTo(mx, my, sx2, seg.y2);
-            ctx.stroke();
-          }
+            c.dir === "in"
+              ? `rgba(196, 150, 58, ${bgAlphaIn})`
+              : `rgba(56, 146, 140, ${bgAlphaOut})`;
+          drawCurvedArc(u1, y1, thetaToU(targetRec.theta), toScreenY(targetRec.z));
+        }
+      }
+
+      // Highlighted arcs for hovered masterpiece (gold = influenced by, teal = inspired)
+      if (hoveredRec?.artwork?.connections?.length) {
+        const u1 = thetaToU(hoveredRec.theta);
+        const y1 = toScreenY(hoveredRec.z);
+        ctx.lineWidth = 1.85;
+        for (const c of hoveredRec.artwork.connections) {
+          const targetRec = byId.get(c.targetId);
+          if (!targetRec) continue;
+          ctx.strokeStyle =
+            c.dir === "in" ? "rgba(201, 123, 24, 0.86)" : "rgba(15, 125, 153, 0.86)";
+          drawCurvedArc(u1, y1, thetaToU(targetRec.theta), toScreenY(targetRec.z));
         }
       }
       ctx.restore();
@@ -399,16 +466,44 @@ export class MapOverlay {
     }
     ctx.restore();
 
-    // Subtle archival dots for curated masterpieces
+    // Archival dots for curated masterpieces + hit cache for hover isolation
+    this._artNodes = [];
     ctx.save();
     for (const rec of allArt) {
       if (!rec.artwork?.id?.startsWith("mp-")) continue;
       const ax = toScreenX(rec.theta);
       const ay = toScreenY(rec.z);
-      ctx.fillStyle = rec.isFlagship ? "#8e7348" : "rgba(82, 76, 67, 0.55)";
-      ctx.beginPath();
-      ctx.arc(ax, ay, rec.isFlagship ? 2.2 : 1.5, 0, TWO_PI);
-      ctx.fill();
+      this._artNodes.push({ id: rec.artwork.id, x: ax, y: ay });
+
+      const isHovered = rec.artwork.id === this.hoveredArtworkId;
+      const neighborDir = hoveredNeighborDirs.get(rec.artwork.id);
+
+      if (isHovered) {
+        ctx.fillStyle = "#fcfbf7";
+        ctx.strokeStyle = "#181816";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(ax, ay, 4.6, 0, TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+      } else if (neighborDir) {
+        ctx.fillStyle = neighborDir === "in" ? "#c97b18" : "#0f7d99";
+        ctx.strokeStyle = "#fcfbf7";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(ax, ay, 3.6, 0, TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = hoveredRec
+          ? "rgba(82, 76, 67, 0.25)"
+          : rec.isFlagship
+            ? "#8e7348"
+            : "rgba(82, 76, 67, 0.55)";
+        ctx.beginPath();
+        ctx.arc(ax, ay, rec.isFlagship ? 2.2 : 1.5, 0, TWO_PI);
+        ctx.fill();
+      }
     }
     ctx.restore();
 
@@ -546,6 +641,50 @@ export class MapOverlay {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+
+    // 6b. Crisp hover tooltip card when inspecting a masterpiece dot on the 2D map
+    if (hoveredRec?.artwork) {
+      const art = hoveredRec.artwork;
+      const hx = toScreenX(hoveredRec.theta);
+      const hy = toScreenY(hoveredRec.z);
+      const conns = art.connections || [];
+      const inCount = conns.filter((c) => c.dir !== "out").length;
+      const outCount = conns.filter((c) => c.dir === "out").length;
+      const line1 = `${art.artist} — ${art.title}`;
+      const line2 =
+        conns.length > 0
+          ? `${inCount} influenced by (gold) · ${outCount} inspired (teal)`
+          : "Independent prehistoric tradition (0 links)";
+
+      ctx.save();
+      ctx.font = "600 10.5px Inter, sans-serif";
+      const w1 = ctx.measureText(line1).width;
+      ctx.font = "500 9.5px Inter, sans-serif";
+      const w2 = ctx.measureText(line2).width;
+      const boxW = Math.min(mapW - 16, Math.max(w1, w2) + 20);
+      const boxH = 38;
+      let bx = hx - boxW / 2;
+      bx = Math.max(mapX + 6, Math.min(mapX + mapW - boxW - 6, bx));
+      let by = hy - boxH - 12;
+      if (by < mapY + 6) by = hy + 12;
+
+      ctx.fillStyle = "rgba(252, 251, 248, 0.96)";
+      ctx.strokeStyle = "rgba(24, 24, 22, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeRect(bx, by, boxW, boxH);
+
+      ctx.fillStyle = "#181816";
+      ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(line1, bx + 10, by + 7, boxW - 20);
+
+      ctx.fillStyle = "#5e574b";
+      ctx.font = "500 9.5px Inter, sans-serif";
+      ctx.fillText(line2, bx + 10, by + 22, boxW - 20);
+      ctx.restore();
+    }
 
     // 7. Bottom axis caption & 360° wrap seam legend
     ctx.save();
