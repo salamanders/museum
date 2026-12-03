@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Infinite Gallery — Time-World Cylinder Art Museum</title>
+  <meta name="description" content="Walk through a sunlit Inception-style O'Neill cylinder Time-World Art Museum in full 3D perspective featuring 69 world masterpieces at true physical scale, luminous global influence streams, and live voiced Docent tours." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181816'/%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%23f7f6f2' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=18" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "app/config": "./js/config.js?v=18",
+        "app/debug": "./js/debug.js?v=18",
+        "app/utils/prng": "./js/utils/prng.js?v=18",
+        "app/utils/math": "./js/utils/math.js?v=18",
+        "app/data/masterpieces": "./js/data/masterpieces.js?v=18",
+        "app/data/artworkService": "./js/data/artworkService.js?v=18",
+        "app/world/cylinderMath": "./js/world/cylinderMath.js?v=18",
+        "app/world/cylinderWorld": "./js/world/cylinderWorld.js?v=18",
+        "app/world/wingThemes": "./js/world/wingThemes.js?v=18",
+        "app/world/proceduralTextures": "./js/world/proceduralTextures.js?v=18",
+        "app/world/artworkBuilder": "./js/world/artworkBuilder.js?v=18",
+        "app/world/lineageField": "./js/world/lineageField.js?v=18",
+        "app/crowd/visitorFigure": "./js/crowd/visitorFigure.js?v=18",
+        "app/crowd/crowdManager": "./js/crowd/crowdManager.js?v=18",
+        "app/player/playerController": "./js/player/playerController.js?v=18",
+        "app/audio/museumAudio": "./js/audio/museumAudio.js?v=18",
+        "app/story/storyData": "./js/story/storyData.js?v=18",
+        "app/story/storyManager": "./js/story/storyManager.js?v=18",
+        "app/ui/hudController": "./js/ui/hudController.js?v=18",
+        "app/ui/mapOverlay": "./js/ui/mapOverlay.js?v=18"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="museum-viewport">
+    <canvas id="museum-canvas" aria-label="3D Art Museum Walkthrough"></canvas>
+
+    <!-- Subtle reticle during active gallery walkthrough -->
+    <div id="crosshair" class="hidden" aria-hidden="true"></div>
+
+    <!-- Subtle look-at prompt when gazing at a painting, visitor, or glowing lineage stream -->
+    <div id="look-prompt" class="hidden" role="status" aria-live="polite">
+      <div class="look-prompt-row">
+        <span id="look-prompt-key" class="look-prompt-key">Click / E</span>
+        <span id="look-prompt-title" class="look-prompt-title"></span>
+      </div>
+      <p id="look-prompt-sub" class="look-prompt-sub hidden"></p>
+    </div>
+
+    <!-- Transient discreet wing or acoustics toast -->
+    <div id="status-toast" class="hidden" role="status" aria-live="polite"></div>
+
+    <!-- Sleek Axis Float Mode Badge (visible only while F Float Mode is active) -->
+    <div id="float-mode-badge" class="hidden" role="status" aria-live="polite">
+      <span class="float-badge-star" aria-hidden="true">✦</span>
+      <span class="float-badge-label">Axis Float</span>
+      <span class="float-badge-sep">·</span>
+      <span>W/S Time</span>
+      <span class="float-badge-sep">·</span>
+      <span>A/D Orbit</span>
+      <span class="float-badge-sep">·</span>
+      <span>Click stream to dive</span>
+      <span class="float-badge-sep">·</span>
+      <span><kbd>F</kbd> Floor</span>
+    </div>
+
+    <!-- Discreet Lineage Energy Streams Legend Pill (shown when near a connected masterpiece) -->
+    <div id="lineage-legend-pill" class="hidden" role="status" aria-live="polite"></div>
+
+    <!-- Persistent Top-Right Docent Compass & Tour Finder Pill (T) -->
+    <div id="tour-tracker-pill" class="hidden" role="status" aria-live="polite">
+      <button id="tour-tracker-btn" type="button" class="tour-tracker-btn" title="Open Thematic Guided Tours (T)">
+        <span id="tracker-arrow-wrap" class="tracker-arrow-wrap hidden" aria-hidden="true">
+          <svg id="tracker-arrow-svg" class="tracker-arrow-svg" viewBox="0 0 16 16" width="13" height="13">
+            <path d="M8 1.5L13 13.5L8 10.6L3 13.5Z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="docent-diamond">◈</span>
+        <span id="tracker-main-text" class="tracker-main-text">4 Guided Tours</span>
+        <span id="tracker-dist-badge" class="tracker-dist-badge hidden">0m</span>
+        <span class="tracker-kbd">T</span>
+      </button>
+    </div>
+
+    <!-- Live Docent Tour Subtitle Bar (appears when near or following a Docent) -->
+    <section id="docent-subtitle-bar" class="hidden" aria-live="polite" aria-label="Docent Tour Commentary">
+      <div class="docent-sub-card">
+        <div class="docent-sub-top">
+          <div class="docent-sub-identity">
+            <span class="docent-diamond">◈</span>
+            <span id="docent-sub-name" class="docent-sub-name"></span>
+            <span id="docent-voice-eq" class="docent-voice-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="docent-sub-sep">·</span>
+            <span id="docent-sub-tour" class="docent-sub-tour"></span>
+          </div>
+          <div class="docent-sub-right">
+            <span id="docent-sub-stop" class="docent-sub-stop"></span>
+            <button id="docent-voice-btn" type="button" class="docent-voice-btn active" title="Toggle 3D Spatial Voice (N)">N · Voice On</button>
+            <button id="docent-leave-btn" type="button" class="docent-leave-btn hidden" title="Unpin Followed Docent">Leave</button>
+          </div>
+        </div>
+        <p id="docent-sub-text" class="docent-sub-text"></p>
+      </div>
+    </section>
+
+    <!-- Curatorial Close-up Inspect Card -->
+    <aside id="inspect-panel" class="hidden" aria-label="Artwork Curatorial Details">
+      <div class="inspect-card">
+        <div class="inspect-header-row">
+          <span id="inspect-artist" class="inspect-artist"></span>
+          <span id="inspect-zoom-badge" class="inspect-zoom-badge">1.0×</span>
+        </div>
+        <h2 id="inspect-title" class="inspect-title"></h2>
+        <p id="inspect-date-medium" class="inspect-meta"></p>
+        <p id="inspect-dimensions" class="inspect-dims"></p>
+        <p id="inspect-collection" class="inspect-collection"></p>
+        <p id="inspect-license" class="inspect-license hidden"></p>
+        <p id="inspect-description" class="inspect-description"></p>
+        <div id="inspect-tour-note" class="inspect-tour-note hidden">
+          <p id="inspect-tour-label" class="inspect-tour-label"></p>
+          <p id="inspect-tour-tell" class="inspect-tour-tell"></p>
+        </div>
+        <div id="inspect-connections" class="inspect-connections hidden">
+          <p class="inspect-connections-heading">Documented Art-Historical Lineage</p>
+          <ul id="inspect-connections-list" class="inspect-connections-list"></ul>
+        </div>
+        <div class="inspect-action-row">
+          <button id="inspect-guide-btn" type="button" class="btn-guide" title="Listen to Curatorial Audio Guide (G)">G · Audio Guide</button>
+        </div>
+        <div class="inspect-footer">
+          <span>Scroll to zoom</span>
+          <span>·</span>
+          <span>G Audio Guide</span>
+          <span>·</span>
+          <span>Click, E, or Move to exit</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toggleable Unwrapped Cylinder Floorplan Map (M / Tab) -->
+    <section id="map-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Time-World Cylinder Floorplan">
+      <div class="map-modal">
+        <header class="map-header">
+          <div>
+            <p class="map-kicker">UNWRAPPED TIME-WORLD FLOORPLAN · 6 SECTORS × 11 ERAS</p>
+            <h2 id="map-current-wing" class="map-heading">Britain &amp; France · 1865–1889</h2>
+          </div>
+          <div class="map-header-actions">
+            <button id="open-tours-from-map-btn" type="button" class="btn-secondary">Guided Tours (T)</button>
+            <button id="return-atrium-btn" type="button" class="btn-secondary">Return to Center (R)</button>
+            <button id="close-map-btn" type="button" class="btn-icon" aria-label="Close floorplan">Esc / M</button>
+          </div>
+        </header>
+        <div class="map-body">
+          <div class="map-canvas-wrap">
+            <canvas id="map-canvas" width="760" height="540"></canvas>
+          </div>
+          <aside class="map-sidebar">
+            <div class="map-sidebar-section">
+              <p class="map-sidebar-label">LIVE DOCENTS</p>
+              <ul id="map-docent-list" class="map-docent-list"></ul>
+            </div>
+            <div class="map-sidebar-section">
+              <p class="map-sidebar-label">WORLD SECTORS</p>
+              <ul id="map-wing-list" class="map-wing-list"></ul>
+            </div>
+            <div class="map-sidebar-section map-stats-wrap">
+              <p class="map-sidebar-label">CYLINDER SURVEY</p>
+              <p id="map-stats" class="map-stats"></p>
+            </div>
+            <p class="map-legend-note">
+              ◈ Bronze markers show live thematic Docents across the unwrapped 360° × 198m cylinder. Click Meet on any Docent—or press [T]—to join their tour immediately.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thematic Guided Tours Directory (T) -->
+    <section id="tours-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Thematic Guided Tours">
+      <div class="tours-modal">
+        <header class="map-header">
+          <div>
+            <p class="map-kicker">CURATORIAL PROGRAM · LIVE VOICED CIRCUITS</p>
+            <h2 class="map-heading">Thematic Guided Tours</h2>
+          </div>
+          <div class="map-header-actions">
+            <button id="open-map-from-tours-btn" type="button" class="btn-secondary">Floorplan (M)</button>
+            <button id="close-tours-btn" type="button" class="btn-icon" aria-label="Close guided tours">Esc / T</button>
+          </div>
+        </header>
+        <p class="tours-intro">
+          Meet any Museum Docent directly in the galleries to hear them weave art-history stories connecting four themed works across our wings. Once you join a Docent, your compass tracks them through doorways and they wait if you linger.
+        </p>
+        <div id="tours-grid" class="tours-grid"></div>
+      </div>
+    </section>
+
+    <!-- Minimalist Frosted Entry & Pause Veil -->
+    <section id="entry-overlay" role="dialog" aria-modal="true" aria-labelledby="museum-title">
+      <div class="entry-card">
+        <p class="entry-kicker">SUNLIT TIME-WORLD CYLINDER · 6 WORLD SECTORS × 11 ERA RINGS</p>
+        <h1 id="museum-title">The Infinite Gallery</h1>
+        <p class="entry-subtitle">
+          Walk along Time from c. 45,000 BCE cave ochre to 2026 generative art, or stroll 360° around the World with local gravity—look straight up to see opposite continents arcing overhead. Press <strong>F</strong> to float to the central axis and admire the glowing constellation of global artistic influence; aim at any luminous thread to read &amp; dive straight to its connected masterpiece, or press <strong>L</strong> to cycle Constellation, Focus, or Off.
+        </p>
+
+        <div class="entry-controls" aria-label="Navigation Controls">
+          <div class="control-item"><kbd>WASD</kbd><span>Walk</span></div>
+          <div class="control-item"><kbd>Mouse</kbd><span>Look Around</span></div>
+          <div class="control-item"><kbd>Click / E</kbd><span>Inspect / Dive</span></div>
+          <div class="control-item"><kbd>F</kbd><span>Axis Float</span></div>
+          <div class="control-item"><kbd>L</kbd><span>Lineage Mode</span></div>
+          <div class="control-item"><kbd>T</kbd><span>Guided Tours</span></div>
+          <div class="control-item"><kbd>M / Tab</kbd><span>World × Time Map</span></div>
+          <div class="control-item"><kbd>G</kbd><span>Audio Guide</span></div>
+          <div class="control-item"><kbd>N</kbd><span>Docent Voice</span></div>
+          <div class="control-item"><kbd>V</kbd><span>Acoustics</span></div>
+          <div class="control-item"><kbd>Shift</kbd><span>Brisk Pace</span></div>
+          <div class="control-item"><kbd>?</kbd><span>Controls</span></div>
+        </div>
+
+        <div class="entry-actions">
+          <button id="enter-museum-btn" type="button" class="btn-primary">Enter the Time-World</button>
+        </div>
+        <p id="entry-status-note" class="entry-status-note">Starting at 1865–1889 · Britain &amp; France (Paris Crossroads) · 69 curated works from c. 45,000 BCE to 2026 across 6 continents</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/main.js?v=18"></script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "clips": {
+    "tour-light_s0_b0": {
+      "url": "./assets/audio/docent/tour-light_s0_b0.mp3",
+      "duration": 9.954,
+      "voice": "af_heart"
+    },
+    "tour-light_s0_b1": {
+      "url": "./assets/audio/docent/tour-light_s0_b1.mp3",
+      "duration": 12.35,
+      "voice": "af_heart"
+    },
+    "tour-light_s0_b2": {
+      "url": "./assets/audio/docent/tour-light_s0_b2.mp3",
+      "duration": 10.877,
+      "voice": "af_heart"
+    },
+    "tour-light_t0": {
+      "url": "./assets/audio/docent/tour-light_t0.mp3",
+      "duration": 12.841,
+      "voice": "af_heart"
+    },
+    "tour-light_s1_b0": {
+      "url": "./assets/audio/docent/tour-light_s1_b0.mp3",
+      "duration": 12.539,
+      "voice": "af_heart"
+    },
+    "tour-light_s1_b1": {
+      "url": "./assets/audio/docent/tour-light_s1_b1.mp3",
+      "duration": 15.952,
+      "voice": "af_heart"
+    },
+    "tour-light_s1_b2": {
+      "url": "./assets/audio/docent/tour-light_s1_b2.mp3",
+      "duration": 5.583,
+      "voice": "af_heart"
+    },
+    "tour-light_t1": {
+      "url": "./assets/audio/docent/tour-light_t1.mp3",
+      "duration": 11.956,
+      "voice": "af_heart"
+    },
+    "tour-light_s2_b0": {
+      "url": "./assets/audio/docent/tour-light_s2_b0.mp3",
+      "duration": 11.152,
+      "voice": "af_heart"
+    },
+    "tour-light_s2_b1": {
+      "url": "./assets/audio/docent/tour-light_s2_b1.mp3",
+      "duration": 12.293,
+      "voice": "af_heart"
+    },
+    "tour-east-west_s0_b0": {
+      "url": "./assets/audio/docent/tour-east-west_s0_b0.mp3",
+      "duration": 11.381,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s0_b1": {
+      "url": "./assets/audio/docent/tour-east-west_s0_b1.mp3",
+      "duration": 15.45,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s0_b2": {
+      "url": "./assets/audio/docent/tour-east-west_s0_b2.mp3",
+      "duration": 9.332,
+      "voice": "am_michael"
+    },
+    "tour-east-west_t0": {
+      "url": "./assets/audio/docent/tour-east-west_t0.mp3",
+      "duration": 12.18,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s1_b0": {
+      "url": "./assets/audio/docent/tour-east-west_s1_b0.mp3",
+      "duration": 11.943,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s1_b1": {
+      "url": "./assets/audio/docent/tour-east-west_s1_b1.mp3",
+      "duration": 11.067,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s1_b2": {
+      "url": "./assets/audio/docent/tour-east-west_s1_b2.mp3",
+      "duration": 7.16,
+      "voice": "am_michael"
+    },
+    "tour-east-west_t1": {
+      "url": "./assets/audio/docent/tour-east-west_t1.mp3",
+      "duration": 10.434,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s2_b0": {
+      "url": "./assets/audio/docent/tour-east-west_s2_b0.mp3",
+      "duration": 8.269,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s2_b1": {
+      "url": "./assets/audio/docent/tour-east-west_s2_b1.mp3",
+      "duration": 13.377,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s2_b2": {
+      "url": "./assets/audio/docent/tour-east-west_s2_b2.mp3",
+      "duration": 8.577,
+      "voice": "am_michael"
+    },
+    "tour-east-west_t2": {
+      "url": "./assets/audio/docent/tour-east-west_t2.mp3",
+      "duration": 14.144,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s3_b0": {
+      "url": "./assets/audio/docent/tour-east-west_s3_b0.mp3",
+      "duration": 10.233,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s3_b1": {
+      "url": "./assets/audio/docent/tour-east-west_s3_b1.mp3",
+      "duration": 12.646,
+      "voice": "am_michael"
+    },
+    "tour-east-west_s3_b2": {
+      "url": "./assets/audio/docent/tour-east-west_s3_b2.mp3",
+      "duration": 15.047,
+      "voice": "am_michael"
+    },
+    "tour-east-west_t3": {
+      "url": "./assets/audio/docent/tour-east-west_t3.mp3",
+      "duration": 5.683,
+      "voice": "am_michael"
+    },
+    "tour-mirrors_s0_b0": {
+      "url": "./assets/audio/docent/tour-mirrors_s0_b0.mp3",
+      "duration": 7.484,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s0_b1": {
+      "url": "./assets/audio/docent/tour-mirrors_s0_b1.mp3",
+      "duration": 15.329,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s0_b2": {
+      "url": "./assets/audio/docent/tour-mirrors_s0_b2.mp3",
+      "duration": 8.921,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_t0": {
+      "url": "./assets/audio/docent/tour-mirrors_t0.mp3",
+      "duration": 13.164,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s1_b0": {
+      "url": "./assets/audio/docent/tour-mirrors_s1_b0.mp3",
+      "duration": 11.522,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s1_b1": {
+      "url": "./assets/audio/docent/tour-mirrors_s1_b1.mp3",
+      "duration": 12.456,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s1_b2": {
+      "url": "./assets/audio/docent/tour-mirrors_s1_b2.mp3",
+      "duration": 5.716,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_t1": {
+      "url": "./assets/audio/docent/tour-mirrors_t1.mp3",
+      "duration": 10.752,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s2_b0": {
+      "url": "./assets/audio/docent/tour-mirrors_s2_b0.mp3",
+      "duration": 11.49,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s2_b1": {
+      "url": "./assets/audio/docent/tour-mirrors_s2_b1.mp3",
+      "duration": 12.581,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s2_b2": {
+      "url": "./assets/audio/docent/tour-mirrors_s2_b2.mp3",
+      "duration": 7.97,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_t2": {
+      "url": "./assets/audio/docent/tour-mirrors_t2.mp3",
+      "duration": 9.789,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s3_b0": {
+      "url": "./assets/audio/docent/tour-mirrors_s3_b0.mp3",
+      "duration": 9.36,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s3_b1": {
+      "url": "./assets/audio/docent/tour-mirrors_s3_b1.mp3",
+      "duration": 10.857,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_s3_b2": {
+      "url": "./assets/audio/docent/tour-mirrors_s3_b2.mp3",
+      "duration": 9.91,
+      "voice": "bf_emma"
+    },
+    "tour-mirrors_t3": {
+      "url": "./assets/audio/docent/tour-mirrors_t3.mp3",
+      "duration": 3.888,
+      "voice": "bf_emma"
+    },
+    "tour-night_s0_b0": {
+      "url": "./assets/audio/docent/tour-night_s0_b0.mp3",
+      "duration": 8.591,
+      "voice": "bm_george"
+    },
+    "tour-night_s0_b1": {
+      "url": "./assets/audio/docent/tour-night_s0_b1.mp3",
+      "duration": 13.382,
+      "voice": "bm_george"
+    },
+    "tour-night_s0_b2": {
+      "url": "./assets/audio/docent/tour-night_s0_b2.mp3",
+      "duration": 17.377,
+      "voice": "bm_george"
+    },
+    "tour-night_t0": {
+      "url": "./assets/audio/docent/tour-night_t0.mp3",
+      "duration": 14.518,
+      "voice": "bm_george"
+    },
+    "tour-night_s1_b0": {
+      "url": "./assets/audio/docent/tour-night_s1_b0.mp3",
+      "duration": 9.131,
+      "voice": "bm_george"
+    },
+    "tour-night_s1_b1": {
+      "url": "./assets/audio/docent/tour-night_s1_b1.mp3",
+      "duration": 13.864,
+      "voice": "bm_george"
+    },
+    "tour-night_s1_b2": {
+      "url": "./assets/audio/docent/tour-night_s1_b2.mp3",
+      "duration": 8.278,
+      "voice": "bm_george"
+    },
+    "tour-night_t1": {
+      "url": "./assets/audio/docent/tour-night_t1.mp3",
+      "duration": 13.383,
+      "voice": "bm_george"
+    },
+    "tour-night_s2_b0": {
+      "url": "./assets/audio/docent/tour-night_s2_b0.mp3",
+      "duration": 10.426,
+      "voice": "bm_george"
+    },
+    "tour-night_s2_b1": {
+      "url": "./assets/audio/docent/tour-night_s2_b1.mp3",
+      "duration": 11.426,
+      "voice": "bm_george"
+    },
+    "tour-night_s2_b2": {
+      "url": "./assets/audio/docent/tour-night_s2_b2.mp3",
+      "duration": 8.9,
+      "voice": "bm_george"
+    },
+    "tour-night_t2": {
+      "url": "./assets/audio/docent/tour-night_t2.mp3",
+      "duration": 21.486,
+      "voice": "bm_george"
+    },
+    "tour-night_s3_b0": {
+      "url": "./assets/audio/docent/tour-night_s3_b0.mp3",
+      "duration": 9.64,
+      "voice": "bm_george"
+    },
+    "tour-night_s3_b1": {
+      "url": "./assets/audio/docent/tour-night_s3_b1.mp3",
+      "duration": 13.045,
+      "voice": "bm_george"
+    },
+    "tour-night_s3_b2": {
+      "url": "./assets/audio/docent/tour-night_s3_b2.mp3",
+      "duration": 14.178,
+      "voice": "bm_george"
+    },
+    "tour-night_t3": {
+      "url": "./assets/audio/docent/tour-night_t3.mp3",
+      "duration": 4.124,
+      "voice": "bm_george"
+    },
+    "patron_remark_0": {
+      "url": "./assets/audio/crowd/patron_remark_0.mp3",
+      "duration": 3.694,
+      "voice": "af_bella"
+    },
+    "patron_remark_1": {
+      "url": "./assets/audio/crowd/patron_remark_1.mp3",
+      "duration": 4.485,
+      "voice": "am_fenrir"
+    },
+    "patron_remark_2": {
+      "url": "./assets/audio/crowd/patron_remark_2.mp3",
+      "duration": 3.44,
+      "voice": "af_sarah"
+    }
+  }
+}
